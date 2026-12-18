@@ -7,7 +7,7 @@ import pandas as pd
 import polars as pl
 import pytest
 
-from weaviate.collections.grpc.shared import _Pack
+from weaviate.collections.grpc.shared import _is_1d_vector, _is_2d_vector, _Pack
 from weaviate.util import _get_vector_v4, get_vector
 
 # Don't need to test `tf` or `torch` tensors since `_get_vector_v4`` converts them to `np` first
@@ -70,3 +70,19 @@ def test_get_vector_v4_with_pl() -> None:
     vec = _get_vector_v4(pl.Series("a", [1.0, 2.0, 3.0, 4.0, 5.0], pl.Float32))
     assert isinstance(vec, list)
     assert all(isinstance(e, float) for e in vec)
+
+
+def test_get_vector_with_tuple() -> None:
+    assert get_vector((1.0, 2.0, 3.0)) == [1.0, 2.0, 3.0]
+    assert _get_vector_v4((0.5,)) == [0.5]
+    assert _Pack.single((0.5,)) == struct.pack("f", 0.5)
+    assert _Pack.multi(((0.5, 0.25), (1.0, 2.0))) == _Pack.multi([[0.5, 0.25], [1.0, 2.0]])
+
+
+def test_tuple_vectors_are_detected_and_packed() -> None:
+    assert _is_1d_vector((1.0,))
+    assert _is_2d_vector(((1.0,), (2.0,)))
+    multi = _Pack.parse_single_or_multi_vec(((0.5, 0.25), (1.0, 2.0)))
+    assert multi == _Pack.parse_single_or_multi_vec([[0.5, 0.25], [1.0, 2.0]])
+    single = _Pack.parse_single_or_multi_vec((0.5, 0.25))
+    assert single == _Pack.parse_single_or_multi_vec([0.5, 0.25])

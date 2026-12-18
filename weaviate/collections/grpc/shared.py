@@ -808,6 +808,7 @@ def __is_list_type(inputs: Any) -> bool:
         _is_valid(types, inputs)
         for types in [
             List,
+            Tuple,
             _ExtraTypes.TF,
             _ExtraTypes.PANDAS,
             _ExtraTypes.NUMPY,
